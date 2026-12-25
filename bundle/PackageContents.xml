@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" Name="ANCadXDataLuaWeb"
-  AppVersion="1.0.1" ProductCode="{29A6F011-57D6-4D7B-A3D6-BFE9B0F94856}" UpgradeCode="{3AB74D92-A52D-4C41-95A4-71BD00881979}" Author="veb86">
+  AppVersion="1.1.0" ProductCode="{29A6F011-57D6-4D7B-A3D6-BFE9B0F94856}" UpgradeCode="{3AB74D92-A52D-4C41-95A4-71BD00881979}" Author="veb86">
   <CompanyDetails Name="veb86" Url="https://github.com/veb86/ANCadXDataLuaWeb" />
   <!-- AutoCAD loads ComponentEntry elements from the bottom up, HTTP first. -->
   <Components>

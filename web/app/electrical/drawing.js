@@ -1,6 +1,6 @@
-"use strict";
+import {request, pending} from "../core/rpc.js";
 
-const views = new Map();
+const views = pending;
 let busy = false;
 let grid;
 let selectionTimer;
@@ -25,15 +25,7 @@ async function rpc(name, parameters, apply) {
   controls();
   const status = $("#status").removeClass("error").text("Выполняется…");
   try {
-    const response = await fetch("/rpc", {
-      method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({id: crypto.randomUUID(), type: "command", command: "XDW_" + name, parameters})
-    });
-    const reply = await response.json();
-    if (!response.ok || reply.status !== "ok") throw Error(reply.error?.code || "HTTP " + response.status);
-    $("#connection").addClass("live").text("Сервер подключён");
-    if (reply.result.errors?.length) throw Error(reply.result.errors.join(" · "));
-    status.text(apply(reply.result));
+    status.text(apply(await request("XDW_" + name, parameters)));
   } catch (error) {
     if (error instanceof TypeError) $("#connection").removeClass("live").text("Проверьте сервер");
     status.addClass("error").text(error.message);

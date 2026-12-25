@@ -5,6 +5,7 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Catalog/Catalog.csproj" />
     <ProjectReference Include="$(Palette)/AcadPaletteSetXData.Core/AcadPaletteSetXData.Core.csproj" />
     <PackageReference Include="MoonSharp" Version="2.0.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />

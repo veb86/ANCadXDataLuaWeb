@@ -6,6 +6,8 @@
   <Import Project="../../src/Dependencies.props" />
   <ItemGroup>
     <Compile Include="../../src/*.cs" />
+    <Compile Include="../../src/CadIntegration/**/*.cs" Exclude="../../src/CadIntegration/Commands/*.cs;../../src/CadIntegration/Dwg/AutoCadDrawing.cs" />
+    <Compile Include="../../tests/*.cs" />
     <Compile Include="$(Server)/Http/*.cs" />
   </ItemGroup>
 </Project>

@@ -39,26 +39,15 @@ jobs:
             throw "Use tag v$version or update Version in src/ANcadXDataLuaWeb.csproj"
           }
           "version=$version" >> $env:GITHUB_OUTPUT
-      - run: python dependencies.py
-      - run: npm ci --ignore-scripts
-      - name: Build AutoCAD 2020
-        run: dotnet build src -c Release -p:UseInstalledAcad=false -p:AutoCADApiVersion=23.1.0
-      - name: Build AutoCAD 2021–2024
-        run: dotnet build src -c Release -p:UseInstalledAcad=false
-      - name: Check external server option
-        run: |
-          python package.py --external-http
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --file examples/verify-package.cs -- --external-http
-      - run: python package.py
-      - name: Check release ZIP and test install and uninstall in temporary APPDATA
-        run: dotnet run --file examples/verify-package.cs
-        timeout-minutes: 3
+      - run: ./build/build.ps1
+      - run: ./build/release.ps1 -NoBuild
+        timeout-minutes: 5
       - uses: actions/upload-artifact@v7
         with:
           name: manual-install
           path: |
             dist/ANCadXDataLuaWeb-manual-install-v${{ steps.version.outputs.version }}.zip
+            dist/ANCadXDataLuaWeb-external-http-v${{ steps.version.outputs.version }}.zip
             dist/release-manifest.txt
           if-no-files-found: error
           compression-level: 0
@@ -93,9 +82,10 @@ jobs:
           fi
           cat > notes.md <<EOF_NOTES
           Скачайте **$archive** для ручной установки без прав администратора (Windows x64, .NET Framework 4.8).
+          Для уже загруженного AcadHttpServer используйте отдельный архив external-http и скопируйте Contents/widgets/ancad-web в WidgetsDirectory.
           Закройте AutoCAD и распакуйте ZIP. Скопируйте папку \`ANCadXDataLuaWeb.bundle\` из \`AppData\\Roaming\\Autodesk\\ApplicationPlugins\` в \`%APPDATA%\\Autodesk\\ApplicationPlugins\` или запустите \`install.cmd\`.
           При следующем запуске AutoCAD 2020–2024 загрузит плагин автоматически. Выполните \`XDW_WEB\`.
           Инструкция и порядок обновления есть в \`INSTALL.md\` внутри архива. Контрольная сумма SHA-256 приведена в \`release-manifest.txt\`.
           EOF_NOTES
-          gh release create "$TAG" "$archive" release-manifest.txt --target "$GITHUB_SHA" \
+          gh release create "$TAG" "$archive" release-manifest.txt "ANCadXDataLuaWeb-external-http-$TAG.zip" --target "$GITHUB_SHA" \
             --title "ANCadXDataLuaWeb $TAG — AutoCAD 2020–2024" --notes-file notes.md

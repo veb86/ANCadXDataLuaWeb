@@ -25,7 +25,7 @@ static class Checks
         using var client = new HttpClient { BaseAddress = new Uri(root) };
         async Task<JToken> Rpc(string command, object parameters, string error = null)
         {
-            var body = new { id = Guid.NewGuid().ToString("N"), type = "command", command = "XDW_" + command, parameters };
+            var body = new { id = Guid.NewGuid().ToString("N"), type = "command", command = command.Contains(".") ? command : "XDW_" + command, parameters };
             using var response = await client.PostAsync("rpc",
                 new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json"));
             var reply = JObject.Parse(await response.Content.ReadAsStringAsync());
@@ -33,7 +33,7 @@ static class Checks
             if (error != null)
             {
                 var message = (string)reply["error"]?["code"] ?? "";
-                Check(message.Contains(error), command + " error " + message);
+                Check(reply["error"] != null && message.Contains(error), command + " error " + message);
                 return reply;
             }
             return reply["result"] ?? throw new Exception(reply.ToString());
@@ -157,6 +157,7 @@ end");
             "clear pending on success");
         result = await Rpc("SYNC_FROM_DWG", new { profile });
         Check((string)result["ui"]["tables"][0]["rows"][0]["name"] == edit.value, "readback");
+        await CatalogChecks.Run(Rpc, data, drawing, switchTo, client);
         module.Close(drawing);
         await Rpc("UPDATE_STATE", edit, "активный");
     }

@@ -30,7 +30,7 @@ if (args.Length == 1 && args[0] == "--templates")
 bool test = args.Length == 1 && args[0] == "--test";
 var data = test ? Directory.CreateTempSubdirectory("xdw-").FullName : Path.GetFullPath("examples/Workbench/bin/demo");
 var profiles = Path.GetFullPath("profiles");
-var widgets = Path.GetFullPath("widgets");
+var widgets = Path.GetFullPath("web/widgets");
 if (test)
 {
     widgets = Path.Combine(data, "widgets");
@@ -47,7 +47,7 @@ try
 {
     var drawing = new SampleDrawing();
     using var ipc = new IpcService(Console.WriteLine);
-    using var module = new PipelineModule(ipc, () => drawing, profiles, data);
+    using var module = new PipelineModule(ipc, () => drawing, profiles, data, Directory.GetCurrentDirectory());
     var router = new ApiRouter("Workbench", "1", ipc.Incoming, widgets, ipc, false);
     using var server = new LocalHttpServer(IPAddress.Loopback, 0, router.HandleAsync, Console.WriteLine);
     server.Start();

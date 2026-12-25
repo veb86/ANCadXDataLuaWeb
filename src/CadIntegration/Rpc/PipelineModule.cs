@@ -67,11 +67,12 @@ internal sealed class PipelineModule : IDisposable
     private readonly IIpcService ipc;
     private readonly Func<IDrawing> active;
     private readonly string profiles, storage;
-    private readonly LuaPipelineHost lua = new();
+    private readonly LuaPipelineHost lua;
+    private readonly CatalogModule catalogModule;
     private readonly CatalogProvider catalogs = new();
     private readonly Dictionary<(object Document, string Profile), SessionState> sessions = new();
 
-    public PipelineModule(IIpcService ipc, Func<IDrawing> active, string profiles, string storage)
+    public PipelineModule(IIpcService ipc, Func<IDrawing> active, string profiles, string storage, string root)
     {
         this.ipc = ipc;
         this.active = active;
@@ -80,16 +81,20 @@ internal sealed class PipelineModule : IDisposable
         module = new IpcModule(ipc, "ANcadXDataLuaWeb");
         try
         {
+            var service = new Catalog.CatalogService(root, storage);
+            lua = new LuaPipelineHost(service);
             foreach (var name in new[] { "GET_PROFILES", "SYNC_FROM_DWG", "UPDATE_STATE", "WRITE_TO_DWG",
                                          "SELECT_IN_DWG", "EXPORT_XLSX", "SAVE_SNAPSHOT" })
                 module.RegisterCommand("XDW_" + name, Dispatch);
+            catalogModule = new CatalogModule(ipc, active, service, lua, profiles);
         }
         catch { module.Dispose(); throw; }
     }
 
-    public void Dispose() => module.Dispose();
+    public void Dispose() { catalogModule.Dispose(); module.Dispose(); }
     public void Close(object document)
     {
+        catalogModule.Close(document);
         foreach (var key in sessions.Keys.Where(k => k.Document == document).ToArray()) sessions.Remove(key);
     }
 

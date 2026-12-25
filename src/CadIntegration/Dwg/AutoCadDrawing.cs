@@ -1,3 +1,4 @@
+using ANcadXDataLuaWeb.Shared;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,6 +23,20 @@ internal sealed class AutoCadDrawing : IDrawing
 
     private SchemaSnapshot Schema(Transaction tx) =>
         BobrovDwgReader.Schema(() => AutoCadSchemaNod.Read(tx, Db).ToResult());
+
+    public DwgEntityDto[] Raw(string[] handles)
+    {
+        using var locked = document.LockDocument();
+        using var tx = Db.TransactionManager.StartOpenCloseTransaction();
+        var reader = new AutoCadDataReader(tx);
+        var schema = Schema(tx);
+        return handles.Select(h =>
+        {
+            var entity = tx.GetObject(Resolve(h), OpenMode.ForRead) as Entity
+                ?? throw new InvalidOperationException("Объект не является примитивом.");
+            return BobrovDwgReader.Raw(reader.ReadEntity(entity), schema);
+        }).ToArray();
+    }
 
     public JArray Read(string scope, ISet<string> systemTypes)
     {
@@ -77,9 +92,22 @@ internal sealed class AutoCadDrawing : IDrawing
 
         int count = BobrovWriter.Write(updates, handles => new AutoCadXDataWriteTransaction(
             document, handles, handles.Select(Resolve).ToArray(), ("XDW_WRITE_TO_DWG", "Запись XDATA")),
-            () => Schema(Db.TransactionManager.TopTransaction));
+            () => Schema(Db.TransactionManager.TopTransaction), InsertSymbol);
         foreach (var invalidate in caches) invalidate(updates.Select(u => (string)u["handle"]));
         return count;
+    }
+
+    private void InsertSymbol(IXDataWriteTransaction batch, string handle, string name)
+    {
+        var tx = Db.TransactionManager.TopTransaction;
+        var source = (Entity)tx.GetObject(Resolve(handle), OpenMode.ForRead);
+        var owner = (BlockTableRecord)tx.GetObject(source.OwnerId, OpenMode.ForWrite);
+        var blocks = (BlockTable)tx.GetObject(Db.BlockTableId, OpenMode.ForRead);
+        if (!blocks.Has(name)) throw new InvalidOperationException("Нет блока " + name);
+        var point = source is BlockReference block ? block.Position : source.GeometricExtents.MinPoint;
+        using var symbol = new BlockReference(point, blocks[name]);
+        owner.AppendEntity(symbol);
+        tx.AddNewlyCreatedDBObject(symbol, true);
     }
 
     public int Select(string[] handles, bool zoom)

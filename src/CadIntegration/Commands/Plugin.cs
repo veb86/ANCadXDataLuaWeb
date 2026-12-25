@@ -22,7 +22,7 @@ public sealed class Plugin : IExtensionApplication
             root = Path.GetDirectoryName(root);
         module = new PipelineModule(HttpServerPlugin.Ipc, () => new AutoCadDrawing(),
             Path.Combine(root, "profiles"), Path.Combine(Environment.GetFolderPath(
-                Environment.SpecialFolder.MyDocuments), "ANcadXDataLuaWeb"));
+                Environment.SpecialFolder.MyDocuments), "ANcadXDataLuaWeb"), root);
         Application.DocumentManager.DocumentToBeDestroyed += Closing;
     }
 

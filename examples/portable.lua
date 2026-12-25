@@ -1,5 +1,6 @@
 -- Run from the repository root with a standard Lua interpreter.
 dofile("profiles/electrical/formulas.lua")
+dofile("profiles/electrical/read_dwg.lua")
 dofile("profiles/electrical/pipeline.lua")
 CATALOG = {cables = {{rating = 25, mark = "B"}, {rating = 16, mark = "A"}}}
 local entities = {

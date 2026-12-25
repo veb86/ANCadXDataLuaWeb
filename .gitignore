@@ -5,3 +5,4 @@ dist/
 node_modules/
 widgets/ancad-web/vendor/
 widgets/_exports/
+web/widgets/

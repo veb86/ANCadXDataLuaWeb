@@ -107,3 +107,37 @@ footer { color: var(--muted); font-size: 13px; padding: 12px 18px; border-top: 1
   .table-head { padding-inline: 10px; gap: 0 }
   .workspace { gap: 12px }
 }
+
+[hidden] { display: none !important }
+nav { display: flex; flex-wrap: wrap; gap: 4px; margin-right: auto }
+nav button { background: transparent; border-color: transparent; color: #c9d7e4 }
+nav button[aria-pressed=true] { background: #294762; color: #80edd3 }
+.catalog-layout { display: grid; grid-template-columns: 1fr 1.1fr 1.6fr 1.2fr; gap: 14px }
+#catalog .card { padding: 18px; min-width: 0; overflow-wrap: anywhere }
+#catalog h2 { margin-bottom: 16px }
+#catalog button { text-align: left; font-size: 13px }
+#catalog input, #catalog select { min-width: 0; padding: 7px 9px; width: 100%; font-size: 13px }
+#catalog .controls input { width: min(100%, 300px) }
+#catalog label { display: grid; grid-template-columns: 34% minmax(0, 1fr); margin: 7px 0; color: var(--muted); font-size: 13px }
+#catalog .controls label { grid-template-columns: auto 1fr; min-width: 0 }
+#catalog label input { color: #172f49 }
+#catalog small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 5px }
+#categories button, #devices button { border: 0; width: 100%; padding: 10px; margin-bottom: 3px }
+#categories .series { font-weight: 400; color: var(--muted) }
+#catalog [aria-pressed=true] { background: var(--wash); color: var(--accent) }
+#devices img { width: 42px; height: 46px; background: white; border-radius: 6px; padding: 4px }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center }
+#catalog .accent { color: white; background: var(--accent); border-color: var(--accent) }
+#operations { margin: 16px 0; color: #245c61 }
+#operations div { padding: 9px 0; border-top: 1px solid var(--line) }
+.specification { margin-top: 16px }
+.specification .actions { margin: 0 0 12px }
+#catalog .actions h2 { margin: 0 auto 0 0 }
+.scroll { overflow: auto }
+#items { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; font-size: 13px }
+#items th { background: #f2f6fa; color: var(--muted) }
+#items td, #items th { padding: 7px 10px; border-bottom: 1px solid var(--line) }
+#items input[type=number] { max-width: 90px }
+#notice.error { color: #a72323 }
+@media (max-width: 1150px) { .catalog-layout { grid-template-columns: 1fr 1fr } }
+@media (max-width: 640px) { .catalog-layout { grid-template-columns: 1fr } nav button { padding: 6px; font-size: 12px } }

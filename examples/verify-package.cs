@@ -32,7 +32,7 @@ try
     {
         using var stream = File.OpenRead(zip);
         var digest = Convert.ToHexStringLower(SHA256.HashData(stream));
-        Check(File.ReadAllText("dist/release-manifest.txt").Trim() == $"{digest}  {name}", "SHA-256");
+        Check(File.ReadAllLines("dist/release-manifest.txt").Contains($"{digest}  {name}"), "SHA-256");
         foreach (var file in new[] { "INSTALL.md", "install.cmd", "uninstall.cmd" })
             Require(archive, file);
         if (OperatingSystem.IsWindows()) TestScripts(archive, root);
@@ -63,7 +63,7 @@ try
             .ToHashSet().SetEquals(["XDW_WEB", "XDW_RELOAD"]), "Commands");
 
         var bin = Path.Combine(root, "Contents", folder);
-        foreach (var file in new[] { "AcadPaletteSetXData.Core.dll", "NCalc.dll", "MoonSharp.Interpreter.dll",
+        foreach (var file in new[] { "ANcad.Catalog.dll", "ANcad.Shared.dll", "AcadPaletteSetXData.Core.dll", "NCalc.dll", "MoonSharp.Interpreter.dll",
             "Newtonsoft.Json.dll", "ClosedXML.dll", "Microsoft.Data.Sqlite.dll", "SQLitePCLRaw.batteries_v2.dll",
             "SQLitePCLRaw.provider.dynamic_cdecl.dll", "runtimes/win-x64/native/e_sqlite3.dll" })
             Require(bin, file);
@@ -81,6 +81,9 @@ try
     }
     foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         Check(Path.GetFileName(file).ToLowerInvariant() is not ("acmgd.dll" or "acdbmgd.dll" or "accoremgd.dll"), file);
+    Require(root, "Contents/BDNEW_ZCAD_v2.sqlite");
+    Require(root, "Contents/catalog/graphics/symbols/qf_1p.dxf");
+    Require(root, "Contents/widgets/ancad-web/catalog-assets/symbols/qf_1p.svg");
     foreach (var file in new[] { "index.html", "app.js", "app.css", "vendor/jquery.min.js", "vendor/jstree.min.js",
         "vendor/style.min.css", "vendor/tabulator.min.js", "vendor/tabulator.min.css" })
         Require(root, "Contents/widgets/ancad-web/" + file);

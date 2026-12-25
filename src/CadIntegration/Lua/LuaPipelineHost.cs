@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 
 namespace ANcadXDataLuaWeb;
 
-internal sealed class LuaPipelineHost
+internal sealed partial class LuaPipelineHost
 {
     private readonly Dictionary<string, (DateTime Modified, string Source)> scripts = new();
     public void Clear() => scripts.Clear();
@@ -23,11 +23,13 @@ internal sealed class LuaPipelineHost
         // Fresh globals and detached inputs: a failed edit cannot corrupt a session or the cached catalog.
         var script = new Script(CoreModules.Preset_HardSandbox | CoreModules.Basic);
         var tables = new LuaTables(script);
+        Bind(script, tables);
         var data = tables.Import(catalog);
         script.Globals.Set("CATALOG", data);
         try
         {
             foreach (var path in Directory.GetFiles(directory, "*.lua")
+                .Where(p => Path.GetFileName(p) != "map_catalog.lua")
                 .OrderBy(p => Path.GetFileName(p) == "pipeline.lua").ThenBy(p => p, StringComparer.Ordinal))
             {
                 var stamp = File.GetLastWriteTimeUtc(path);

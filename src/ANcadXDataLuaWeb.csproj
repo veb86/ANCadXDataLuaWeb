@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AutoCADApiVersion Condition="'$(AutoCADApiVersion)' == ''">24.0.0</AutoCADApiVersion>
     <OutputPath Condition="'$(AutoCADApiVersion)' != '24.0.0'">bin/$(Configuration)/$(AutoCADApiVersion)/</OutputPath>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -10,6 +10,7 @@
   </PropertyGroup>
   <Import Project="Dependencies.props" />
   <ItemGroup>
+    <Compile Remove="Shared/**/*.cs;Catalog/**/*.cs" />
     <ProjectReference Include="$(Server)/AutoCADHttp.csproj" />
     <PackageReference Include="AutoCAD.NET" Version="$(AutoCADApiVersion)" ExcludeAssets="runtime" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.13" GeneratePathProperty="true" />

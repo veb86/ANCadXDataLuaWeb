@@ -205,6 +205,7 @@ public sealed class Products
                 var target = (string)link["target"];
                 link["status"] = Check(uid, target, (string)link["type"]);
                 var card = Card(target);
+                link["requiresInlet"] = card["parameters"].Any(p => (string)p["key"] == "inletProfiles");
                 foreach (var field in new[] { "name", "generator", "verified", "active", "image" })
                     link[field] = card[field];
             }

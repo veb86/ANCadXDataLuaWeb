@@ -120,14 +120,24 @@ export function products(action, operation, build, endpoint) {
         const note=row.target ? states[row.status] :
           row.quantity+" × "+(row.included?"в комплекте":"для монтажа")+(row.verified?"":" · не проверено");
         const button=$("<button>").text(target).on("click",action(()=>show(target)));
+        const related=$("<div class='related'>").append(button).appendTo(details);
         if (row.target) {
           const caption=[labels[row.generator],row.name].filter(Boolean).join(" · ") || "Наименование не проверено";
           button.addClass("accessory").append($("<span>").text(caption));
           attachHint(button,row,caption,preview,d);
+          const enabled=row.active && row.verified && row.generator;
+          for (const [mode,icon,title] of [["pick","＋","Добавить в DWG"],["next","↪","Продолжить с выделенного"]]) {
+            const next=mode==="next";
+            $("<button type='button' class='place-accessory'>").text(icon)
+              .attr({title,"aria-label":title+" · "+target})
+              .toggleClass("accessory-next",!!enabled && next)
+              .prop("disabled",!enabled || (next ? !endpoint()?.point?.uid : !!row.requiresInlet))
+              .on("click",action(()=>place(mode,row))).appendTo(related);
+          }
         }
-        $("<div class='related'>").append(button,
+        related.append(
           $("<span>").text(" "+note+" ").toggleClass("unverified",row.target?row.status!=="confirmed":!row.verified),
-          link(row.source,"↗")).appendTo(details);
+          link(row.source,"↗"));
       }
     }
     $("#product-view").prop("hidden",true);
@@ -202,16 +212,37 @@ export function products(action, operation, build, endpoint) {
     if (catalogs.length) await changeCatalog();
     else throw Error("Нет подключённых каталогов");
   }
-  async function place(mode) {
-    const continuation=mode==="next" || card.parameters.some(p=>p.key==="inletProfiles");
+  async function place(mode, accessory) {
+    dismiss();
+    const continuation=mode==="next" || (!accessory && card.parameters.some(p=>p.key==="inletProfiles"));
+    const options={};
+    if (accessory) {
+      // The visible form belongs to the tray, not the accessory.
+      const d=await rpc("product",{uid:accessory.target});
+      if (!d.active || !d.verified || !d.generator) throw Error("Изделие недоступно");
+      const inputs=[];
+      if (["adjustable_elbow","hinge_elbow"].includes(d.generator)) inputs.push(["angle","Угол сгиба, °","45"]);
+      if (d.generator==="extension" && !d.thickness) inputs.push(["wallThickness","Толщина стенки по проекту, мм"]);
+      if (d.generator==="fitting_cover" && !d.height) inputs.push(["mountHeight","Высота под крышкой, мм"]);
+      if (!continuation && d.parameters.some(p=>p.key==="reduction")) inputs.push(["inlet","Ширина входа, мм"]);
+      for (const [key,label,value=""] of inputs) {
+        const input=window.prompt(label,value);
+        if (input===null) return;
+        options[key]=Number(input.replace(",","."));
+        if (!input.trim() || !Number.isFinite(options[key])) throw Error(label);
+      }
+    } else {
+      const form=$("#product-form").val();
+      Object.assign(options,{connection:$("#product-connection").val()||undefined,
+        angle:Number($("#product-angle").val()),form:form || undefined,
+        radius:Number($("#product-radius").val()),cut:form==="trim"?Number($("#product-cut").val()):undefined,
+        wallThickness:Number($("#product-wall").val()),inlet:Number($("#product-inlet").val()),mountHeight:Number($("#mount-height").val())});
+    }
     const start=continuation ? endpoint() : mode==="preview" ? {point:{origin:[0,0,0]}} :
       await operation("pick_point",{});
-    const form=$("#product-form").val();
-    const batch=await request("trays.plan",{...start,uid:card.uid,layer:$("#tray-layer").val(),
-      previewOnly:mode==="preview",continue:continuation,connection:$("#product-connection").val()||undefined,angle:Number($("#product-angle").val()),form:form || undefined,
-      radius:Number($("#product-radius").val()),cut:form==="trim"?Number($("#product-cut").val()):undefined,
-      wallThickness:Number($("#product-wall").val()),inlet:Number($("#product-inlet").val()),mountHeight:Number($("#mount-height").val())});
-    preview(batch.items[0]);
+    const batch=await request("trays.plan",{...start,...options,uid:accessory?.target || card.uid,
+      layer:$("#tray-layer").val(),previewOnly:mode==="preview",continue:continuation});
+    if (!accessory) preview(batch.items[0]);
     if (mode==="preview") return "Портов · "+batch.items[0].ports.length;
     return build(batch,mode==="next");
   }

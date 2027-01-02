@@ -72,3 +72,5 @@
 .product-link { display:inline-flex; align-items:center; gap:4px; position:relative }
 .product-link button { flex:none; padding:3px 6px; color:var(--accent); font-size:18px; line-height:1 }
 .product-link [role=status]:not(:empty) { position:absolute; right:0; bottom:100%; background:#172f49; color:white; padding:4px 8px; border-radius:4px; z-index:1 }
+.related .place-accessory { flex:none; padding:4px 7px; font-size:18px; line-height:1 }
+.related .place-accessory:disabled { opacity:.45; cursor:default }

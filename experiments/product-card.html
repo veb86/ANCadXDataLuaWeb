@@ -12,6 +12,35 @@ const [tray,elbow]=await (await fetch("./card.json")).json();
 const replies={catalogs:{catalogs:[{code:"DKC",name:"ДКС",version:"13"}]},
  generators:{linear:[],fittings:[],mounting:[]},filters:{},search:{devices:[{...tray,total:1}]},
  product:tray,accessories:{accessories:[{...elbow,target:elbow.uid,status:"confirmed"}]}};
-window.fetch=async (_,opts)=>Response.json({status:"ok",result:replies[JSON.parse(opts.body).command.split(".")[1]]});
-await products(fn=>fn,null,null,()=>null)();
+replies.accessories.accessories[0].active=elbow.active=true;
+const plans=[], builds=[];
+window.fetch=async (_,opts)=>{
+  const {command,parameters}=JSON.parse(opts.body);
+  let result=replies[command.split(".")[1]];
+  if (command==="catalog.product" && parameters.uid===elbow.uid) result=elbow;
+  if (command==="trays.plan") {
+    plans.push(parameters);
+    result={items:[]};
+  }
+  return Response.json({status:"ok",result});
+};
+const end={point:{uid:tray.uid},portIndex:1};
+let pending;
+await products(fn=>()=>pending=fn(),async command=>{
+  if (command!=="pick_point") throw Error(command);
+  return {point:{origin:[1,2,3]}};
+},async (_,append)=>builds.push(append),()=>end)();
+if (location.search==="?test") {
+  for (const button of document.querySelectorAll(".place-accessory")) {
+    button.click();
+    await pending;
+  }
+  if (plans.length!==2 || plans.some(p=>p.uid!==elbow.uid || p.previewOnly || p.form || p.connection)
+      || plans[0].continue || plans[0].point.origin.join()!=="1,2,3"
+      || !plans[1].continue || plans[1].point.uid!==tray.uid || plans[1].portIndex!==1
+      || builds.join()!=="false,true" || !document.querySelector("h3").textContent.startsWith(tray.uid)
+      || document.querySelector(".related a").href!==elbow.source)
+    throw Error("Accessory placement failed "+JSON.stringify({plans,builds}));
+  document.title="PASS";
+}
 </script>

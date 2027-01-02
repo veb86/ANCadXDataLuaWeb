@@ -112,7 +112,7 @@ async function build(batch, append) {
   if (end || !append) last = end && {document:result.document,ports:end.ports};
   $("#tray-port").empty().prop("hidden", !last || last.ports.length < 2)
     .append(last?.ports.map((_,i) => new Option(["Прямо","Влево","Вправо"][i],i)) || []);
-  $("#product-next").prop("disabled", !last?.ports[0]?.uid);
+  $("#product-next,.accessory-next").prop("disabled", !last?.ports[0]?.uid);
   await specification();
   return "Построено · " + result.items.length + " шт";
 }

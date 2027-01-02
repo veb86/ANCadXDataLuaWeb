@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'catalog'))
 from import_products import register
-from combitech import catalog
+from combitech import catalog, product_url
 
 
 def rows(path, sql):
@@ -19,9 +19,17 @@ with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     register(root, catalog())
     dkc = root / 'manufacturers/dkc.sqlite'
+    assert product_url('LL5010HDZ') == 'https://www.dkc.ru/ru/catalog/14/ll5010hdz/'
     for table in ('Device', 'DeviceParameters', 'DeviceGeometry', 'DeviceCompatibility',
                   'DeviceBOM', 'JointConsumption', 'FormConsumption'):
-        assert rows(dkc, f'SELECT DISTINCT source FROM {table}') == [('https://www.dkc.ru/ru/',)], table
+        article = {
+            'Device': 'article',
+            'DeviceParameters': '(SELECT article FROM Device WHERE id=device)',
+            'DeviceGeometry': '(SELECT article FROM Device WHERE id=device)',
+            'DeviceCompatibility': 'substr(target,5)',
+        }.get(table, 'substr(component,5)')
+        assert not rows(dkc, f"""SELECT source FROM {table}
+            WHERE source IS NOT 'https://www.dkc.ru/ru/catalog/14/' || lower({article}) || '/'"""), table
     assert not rows(dkc, """SELECT article FROM Device WHERE name IS NULL OR name NOT GLOB '*[А-Яа-яЁё]*'
         OR description IS NULL OR description=''""")
     assert rows(dkc, "SELECT name FROM Device WHERE article='35262'")[0][0].startswith('Перфорированный лоток')

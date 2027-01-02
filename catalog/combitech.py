@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 
 here = Path(__file__).parent
-website = 'https://www.dkc.ru/ru/'
+
+
+def product_url(article):
+    return f'https://www.dkc.ru/ru/catalog/14/{article.lower()}/'
 
 
 def param(key, value, unit='мм'):
@@ -14,13 +17,13 @@ def param(key, value, unit='мм'):
 
 
 def link(article, kind, family, page, *fields):
-    return dict(target='DKC:'+article, type=kind, source=website,
+    return dict(target='DKC:'+article, type=kind, source=product_url(article),
                 condition=fields, verified=True)
 
 
 def kit(page, **counts):
     return [dict(component='DKC:'+code, quantity=n, included=True, verified=True,
-                 source=website) for code,n in counts.items()]
+                 source=product_url(code)) for code,n in counts.items()]
 
 
 # F5, p. 25. Number of sets #1 and additional screwless clamps for each section.
@@ -33,7 +36,7 @@ wire_joints = {
 
 def norm(connection, code, quantity, family, page):
     return dict(connection=connection, component='DKC:'+code, quantity=quantity,
-                verified=True, source=website)
+                verified=True, source=product_url(code))
 
 
 sheet = {
@@ -73,7 +76,7 @@ def product(row, hdz):
     profile, connection = dict(S5=('sheet','GTO'), L5=('ladder','GTO LI'), F5=('wire','CM000511'))[family]
     params = [param('profile',profile), param('connectionType',connection)]
     d = dict(article=code, series=family, family=family, material='Сталь', coating=coating,
-             width=w,height=h,verified=True, source=website,parameters=params,
+             width=w,height=h,verified=True, source=product_url(code),parameters=params,
              compatibility=[], category='Лотки' if page<14 else 'Фасонные элементы')
     if row['length']:
         d['length'] = int(row['length'])
@@ -153,7 +156,7 @@ def catalog():
     def add(family,page,code,name,gen,**fields):
         devices[code]=dict(article=code,series=family,family=family,category='Аксессуары',
                            name='Крышка ' + name if name in ('TS','TSS','DDS','DDT') else name,
-                           deviceType=name,generator=gen,source=website,
+                           deviceType=name,generator=gen,source=product_url(code),
                            verified=True,**fields)
 
     for code,h in [('37301',50),('37303',80),('37305',100)]:
@@ -180,7 +183,7 @@ def catalog():
             add('L5',13,code,'Редукционный элемент','reducer',height=h,thickness=1.2,length=126+delta,
                 coating='Сендзимир',material='Сталь',parameters=[param('reduction',delta),param('profile','ladder'),
                 param('connectionType','GTO LI')],description='Односторонняя редукция. Длина по развёртке.',
-                compatibility=[],bom=[dict(component='DKC:'+part,quantity=count,included=False,verified=True,source=website)
+                compatibility=[],bom=[dict(component='DKC:'+part,quantity=count,included=False,verified=True,source=product_url(part))
                      for part,count in [(connector,1),('CM010610',n),('CM110600',n),('CM220600',n)]])
     with (here/'ladder.csv').open(encoding='utf8') as rows:
         for row in csv.DictReader(rows):
@@ -224,7 +227,7 @@ def catalog():
     add('F5',17,'CM180600','Четырёхлепестковая шайба','washer',
         width=20,length=24,height=4,parameters=[param('bore',7),param('arm',13)])
     add('F5',18,'CM000511','Комплект №1','connector',
-        bom=[dict(component='DKC:'+code,quantity=1,included=True,verified=True)
+        bom=[dict(component='DKC:'+code,quantity=1,included=True,verified=True,source=product_url(code))
              for code in ('CM050620','CM170600','CM180600','CM100600')])
 
     # S5 pp. 76–87 are four consecutive selection tables per side height.
@@ -307,7 +310,7 @@ def catalog():
                     continue
                 if tray['family']=='F5':
                     tray['forming']=[dict(form='branch',component='DKC:CM000511',quantity=int(row['branchKits']),
-                                          verified=True,source=website)]
+                                          verified=True,source=product_url('CM000511'))]
                     parent,target=devices[adapter],tray['article']
                 else:
                     parent,target=tray,adapter
@@ -323,5 +326,5 @@ def catalog():
                           if d.get(key) and (key not in ('width', 'height') or '×' not in d['name'])]
             d.setdefault('description', f"{d['name']} серии {d['family']}" +
                          (', ' + ', '.join(dimensions) if dimensions else '') + '.')
-    data.update(version='13.1',devices=list(devices.values()))
+    data.update(version='13.2',devices=list(devices.values()))
     return data
